@@ -6,34 +6,38 @@ Part of the [Sipar Security](https://github.com/siparsecurity) tooling suite, al
 
 ## The problem
 
-JS bundle parsers like LinkFinder and similar tools extract endpoints from minified code, but they stop at raw variable names and mangled paths. A minified bundle gives you garbage like `/a/b/c` instead of the real route. Nobody in this space does the harder work of reconstructing the original, readable paths.
+JS bundle parsers extract endpoints from minified code, but most stop at raw variable names and mangled paths. A minified bundle gives you garbage like `/a/b/c` instead of the real route. EchoRoute goes further by decoding the source map, when one is available, to recover the original file structure and route names.
 
 ## What EchoRoute does
 
-EchoRoute crawls a target's JS files, parses them for candidate endpoint paths, and where a source map is available, decodes it to recover the original unminified file structure and route names. The result is a clean, deduplicated, risk scored list of real API endpoints instead of a wall of mangled strings.
+1. Crawls a target and finds every linked JS file
+2. Extracts candidate API endpoint paths from the JS content
+3. Looks for a source map for each JS file and decodes it if found
+4. Resolves each candidate to its original file and identifier name where possible
+5. Dedupes results and scores each one by risk, based on keywords like admin, internal, staging, or debug
+6. Writes a structured JSON report
 
-Output is structured JSON designed to plug directly into [Sipar Visualizer](https://github.com/siparsecurity/SIPAR-VISUALIZER) for a graph view of the discovered API surface.
+Output is designed to plug directly into [Sipar Visualizer](https://github.com/siparsecurity/SIPAR-VISUALIZER) for a graph view of the discovered API surface.
 
 ## Status
 
-Version 0.1, pre alpha. Actively in development, not yet ready for production use.
-
-## Pipeline
-
-1. Input: subdomain list, typically from ShadowMap output
-2. Crawler: finds and downloads JS files from the target
-3. Parser: extracts candidate endpoint paths via AST parsing
-4. Source map resolver: decodes VLQ mappings to restore original paths
-5. Normalizer: dedupes results and scores by risk (admin, internal, staging, public)
-6. Output: structured JSON, ready for Sipar Visualizer or standalone review
+Version 0.1. The full pipeline runs end to end. Endpoint extraction currently uses pattern matching rather than a full AST walk, which is fast and dependency light but can produce some false positives on unusual code. Source map resolution accuracy depends on the generated code having real line structure, heavily flattened single line bundles will resolve less precisely.
 
 ## Installation
 
-Coming soon.
+```bash
+git clone https://github.com/siparsecurity/EchoRoute
+cd EchoRoute
+pip install -r requirements.txt
+```
 
 ## Usage
 
-Coming soon.
+```bash
+python3 main.py -l targets.txt -o report.json
+```
+
+`targets.txt` is a plain text file with one target per line, such as ShadowMap output. The report is written as JSON with each endpoint's path, risk level, source file, and resolved original file and name when a source map was available.
 
 ## Legal
 
