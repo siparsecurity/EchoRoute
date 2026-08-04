@@ -52,17 +52,41 @@ def fetch_url(url):
     return None
 
 
+def fetch_with_fallback(target):
+    """
+    Try HTTPS first, fall back to HTTP if the target does not support it.
+
+    Returns a tuple of (working_base_url, html) or (None, None) if neither
+    scheme responds.
+    """
+    target = target.strip()
+    if target.startswith("http://") or target.startswith("https://"):
+        html = fetch_url(target)
+        return (target, html) if html else (None, None)
+
+    https_url = f"https://{target}"
+    html = fetch_url(https_url)
+    if html:
+        return https_url, html
+
+    http_url = f"http://{target}"
+    html = fetch_url(http_url)
+    if html:
+        return http_url, html
+
+    return None, None
+
+
 def crawl_target(target):
     """
     Crawl a single target: fetch the page, find JS files, download each one.
 
+    Tries HTTPS first and falls back to HTTP automatically, since not
+    every real world target supports HTTPS.
+
     Returns a list of dicts: {"url": js_url, "content": js_text}
     """
-    base_url = normalize_target(target)
-    if not base_url:
-        return []
-
-    html = fetch_url(base_url)
+    base_url, html = fetch_with_fallback(target)
     if html is None:
         return []
 
