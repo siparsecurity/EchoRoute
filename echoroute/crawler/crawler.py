@@ -9,7 +9,10 @@ import re
 from urllib.parse import urljoin, urlparse
 
 import requests
+import urllib3
 from bs4 import BeautifulSoup
+
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) EchoRoute/0.1"
@@ -91,9 +94,11 @@ def crawl_target(target):
         return []
 
     js_urls = find_js_urls(base_url, html)
+    print(f"    {target}: found {len(js_urls)} JS file(s), downloading...")
     results = []
 
-    for js_url in js_urls:
+    for i, js_url in enumerate(js_urls, 1):
+        print(f"    [{i}/{len(js_urls)}] {js_url}")
         content = fetch_url(js_url)
         if content:
             results.append({"url": js_url, "content": content})
