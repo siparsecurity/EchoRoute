@@ -29,11 +29,36 @@ def offset_to_line_col(content, offset):
 
 
 def looks_like_endpoint(path):
-    """Filter out obvious non-endpoints like static asset paths."""
+    """
+    Filter out obvious non-endpoints: static assets, regex or template
+    artifacts, and short cryptic strings that are minified code noise
+    rather than real routes.
+    """
     if path.lower().endswith(STATIC_EXTENSIONS):
         return False
     if len(path) < 2:
         return False
+
+    # Must contain at least one letter or digit, filters out paths that
+    # are pure punctuation like "//" or "/./"
+    if not re.search(r"[a-zA-Z0-9]", path):
+        return False
+
+    # A dangling colon usually means we matched a JS object property or
+    # regex fragment, not a real route, e.g. "/errorCorrectLevel:"
+    if path.endswith(":"):
+        return False
+
+    # Unmatched curly braces mean we caught part of a template string
+    if path.count("{") != path.count("}"):
+        return False
+
+    # If every path segment is a single character, this is almost always
+    # minified variable soup, not a real route, e.g. "/a/b", "/a/i"
+    segments = [s for s in path.split("/") if s]
+    if segments and all(len(seg) <= 1 for seg in segments):
+        return False
+
     return True
 
 
